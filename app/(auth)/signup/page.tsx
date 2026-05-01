@@ -23,7 +23,7 @@ export default function SignupPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="bg-white p-8 rounded-lg border border-gray-200 w-full max-w-sm">
-        <h1 className="text-xl font-medium mb-6">Create account</h1>
+        <h1 className="text-xl font-medium mb-6 text-black">Create account</h1>
         {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
         <div className="space-y-4">
           <input

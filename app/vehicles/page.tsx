@@ -38,25 +38,43 @@ export default function VehiclesPage() {
   }, [fetchVehicles, supabase])
 
   async function addVehicle() {
-    if (!rego.trim()) { setError('Registration is required'); return }
+    if (!rego.trim()) {
+      setError('Registration is required')
+      return
+    }
     setAdding(true)
     setError('')
+
     const res = await fetch('/api/vehicles', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rego, country }),
     })
+
     if (!res.ok) {
       const d = await res.json()
       setError(d.error || 'Failed to add vehicle')
     } else {
       setRego('')
+      await fetchVehicles()
     }
+
     setAdding(false)
   }
 
-  async function deleteVehicle(id: string) {
-    await fetch(`/api/vehicles/${id}`, { method: 'DELETE' })
+  async function deleteVehicle(id: string | undefined) {
+    if (!id) {
+      setError('Unable to delete vehicle: missing id')
+      return
+    }
+
+    const res = await fetch(`/api/vehicles/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    if (res.ok) {
+      setVehicles((current) => current.filter((vehicle) => vehicle.id !== id))
+    } else {
+      const d = await res.json()
+      setError(d.error || 'Failed to delete vehicle')
+    }
   }
 
   async function logout() {
@@ -68,26 +86,26 @@ export default function VehiclesPage() {
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-2xl mx-auto py-12 px-4">
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-2xl font-medium">My Vehicles</h1>
+          <h1 className="text-2xl font-medium text-black">My Vehicles</h1>
           <button onClick={logout}
-            className="text-sm text-gray-500 hover:text-gray-700 border border-gray-200 rounded-lg px-3 py-1.5">
+            className="text-sm text-black hover:text-gray-700 border border-gray-200 rounded-lg px-3 py-1.5">
             Log out
           </button>
         </div>
 
         {/* Add vehicle form */}
         <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
-          <h2 className="text-base font-medium mb-4">Add vehicle</h2>
+          <h2 className="text-base font-medium mb-4 text-black">Add vehicle</h2>
           {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
           <div className="flex gap-3">
             <input
               value={rego} onChange={e => setRego(e.target.value.toUpperCase())}
               placeholder="Registration (e.g. ABC123)"
-              className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm"
+              className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm text-black"
               onKeyDown={e => e.key === 'Enter' && addVehicle()}
             />
             <select value={country} onChange={e => setCountry(e.target.value)}
-              className="border border-gray-200 rounded-lg px-3 py-2 text-sm">
+              className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-black">
               <option value="AU">AU</option>
               <option value="NZ">NZ</option>
             </select>
@@ -104,8 +122,8 @@ export default function VehiclesPage() {
             <p className="text-gray-400 text-sm text-center py-8">No vehicles yet</p>
           )}
           {vehicles.map(v => (
-            <div key={v.id}
-              className="bg-white border border-gray-200 rounded-lg px-4 py-3 flex items-center justify-between">
+            <div key={v.id ?? v.rego}
+              className="bg-white border border-gray-200 rounded-lg px-4 py-3 flex items-center justify-between text-black">
               <div>
                 <span className="font-medium text-sm">{v.rego}</span>
                 <span className="ml-3 text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
@@ -116,8 +134,11 @@ export default function VehiclesPage() {
                 <span className="text-xs text-gray-400">
                   {new Date(v.created_at).toLocaleDateString()}
                 </span>
-                <button onClick={() => deleteVehicle(v.id)}
-                  className="text-xs text-red-400 hover:text-red-600">
+                <button
+                  onClick={() => deleteVehicle(v.id)}
+                  disabled={!v.id}
+                  className="text-xs text-red-400 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
                   Delete
                 </button>
               </div>
